@@ -1,6 +1,7 @@
 class TasksController < ApplicationController
-  before_action :select_task, only: [:update, :destroy, :update_status]
+  before_action :select_task, only: [:update, :destroy, :update_status, :duplicate]
   skip_before_action :verify_authenticity_token
+  rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
 
   def index
     tasks_all
@@ -26,10 +27,23 @@ class TasksController < ApplicationController
     tasks_all
   end
 
+  def duplicate
+    service = Tasks::DuplicateService.new(@task)
+    @result = service.call
+    @tasks = Task.all
+    render :all_tasks, status: :created
+  end
+
+  def stats
+    service = Tasks::StatsService.new
+    @stats = service.call
+    render :stats
+  end
+
   private
 
   def task_params
-    params.permit(:name, :explanation, :status).merge(genre_id: params[:genreId], deadline_date: params[:deadlineDate])
+    params.permit(:name, :explanation, :status, :priority).merge({ genre_id: params[:genreId], deadline_date: params[:deadlineDate] }.compact_blank)
   end
 
   def select_task
@@ -39,5 +53,9 @@ class TasksController < ApplicationController
   def tasks_all
     @tasks = Task.all
     render :all_tasks
+  end
+
+  def record_not_found
+    render json: { error: 'Task not found' }, status: :not_found
   end
 end

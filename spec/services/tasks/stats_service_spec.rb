@@ -20,7 +20,7 @@ RSpec.describe Tasks::StatsService do
       it 'ステータス別タスク数が空のハッシュであること' do
         result = service.call
 
-        expect(result[:status_counts]).to eq({})
+        expect(result[:count_by_status]).to eq({})
       end
 
       it '完了率が0であること' do
@@ -47,10 +47,10 @@ RSpec.describe Tasks::StatsService do
       it 'ステータス別タスク数が正しく計算されること' do
         result = service.call
 
-        expect(result[:status_counts]).to eq({
-          0 => 1,
-          1 => 1,
-          2 => 2
+        expect(result[:count_by_status]).to eq({
+          'not_started' => 1,
+          'in_progress' => 1,
+          'completed' => 2
         })
       end
 
@@ -104,10 +104,10 @@ RSpec.describe Tasks::StatsService do
       it 'ステータス別タスク数が正しいこと' do
         result = service.call
 
-        expect(result[:status_counts]).to eq({
-          0 => 3,
-          1 => 2,
-          2 => 5
+        expect(result[:count_by_status]).to eq({
+          'not_started' => 3,
+          'in_progress' => 2,
+          'completed' => 5
         })
       end
 

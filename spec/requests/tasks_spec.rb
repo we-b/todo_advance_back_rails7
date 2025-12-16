@@ -220,7 +220,7 @@ RSpec.describe 'Tasks API', type: :request do
           json_response = JSON.parse(response.body)
           duplicated_task = json_response.find { |task| task['name'] == '買い物(コピー)' }
 
-          expect(duplicated_task['status']).to eq(0)
+          expect(duplicated_task['status']).to eq('not_started')
         end
 
         it 'deadlineDateがnilにリセットされること' do
@@ -428,27 +428,27 @@ RSpec.describe 'Tasks API', type: :request do
     end
   end
 
-  describe 'GET /tasks/stats' do
+  describe 'GET /tasks/report' do
     before do
       Task.destroy_all
     end
 
     context 'タスクが存在しない場合' do
       it 'ステータスコード200が返されること' do
-        get '/tasks/stats'
+        get '/tasks/report'
 
         expect(response).to have_http_status(:success)
       end
 
       it '全タスク数が0であること' do
-        get '/tasks/stats'
+        get '/tasks/report'
 
         json_response = JSON.parse(response.body)
         expect(json_response['totalCount']).to eq(0)
       end
 
       it '完了率が0であること' do
-        get '/tasks/stats'
+        get '/tasks/report'
 
         json_response = JSON.parse(response.body)
         expect(json_response['completionRate']).to eq(0)
@@ -464,42 +464,42 @@ RSpec.describe 'Tasks API', type: :request do
       end
 
       it 'ステータスコード200が返されること' do
-        get '/tasks/stats'
+        get '/tasks/report'
 
         expect(response).to have_http_status(:success)
       end
 
       it '全タスク数が正しく返されること' do
-        get '/tasks/stats'
+        get '/tasks/report'
 
         json_response = JSON.parse(response.body)
         expect(json_response['totalCount']).to eq(4)
       end
 
       it 'ステータス別タスク数が正しく返されること' do
-        get '/tasks/stats'
+        get '/tasks/report'
 
         json_response = JSON.parse(response.body)
-        expect(json_response['statusCounts']).to eq({
-          '0' => 1,
-          '1' => 1,
-          '2' => 2
+        expect(json_response['countByStatus']).to eq({
+          'not_started' => 1,
+          'in_progress' => 1,
+          'completed' => 2
         })
       end
 
       it '完了率が正しく計算されること' do
-        get '/tasks/stats'
+        get '/tasks/report'
 
         json_response = JSON.parse(response.body)
         expect(json_response['completionRate']).to eq(50.0)
       end
 
       it 'レスポンスに必要なフィールドが含まれていること' do
-        get '/tasks/stats'
+        get '/tasks/report'
 
         json_response = JSON.parse(response.body)
         expect(json_response).to have_key('totalCount')
-        expect(json_response).to have_key('statusCounts')
+        expect(json_response).to have_key('countByStatus')
         expect(json_response).to have_key('completionRate')
       end
     end
@@ -511,7 +511,7 @@ RSpec.describe 'Tasks API', type: :request do
       end
 
       it '完了率が100であること' do
-        get '/tasks/stats'
+        get '/tasks/report'
 
         json_response = JSON.parse(response.body)
         expect(json_response['completionRate']).to eq(100.0)
@@ -525,7 +525,7 @@ RSpec.describe 'Tasks API', type: :request do
       end
 
       it '完了率が0であること' do
-        get '/tasks/stats'
+        get '/tasks/report'
 
         json_response = JSON.parse(response.body)
         expect(json_response['completionRate']).to eq(0.0)

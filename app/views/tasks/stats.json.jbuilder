@@ -1,3 +1,3 @@
 json.totalCount @stats[:total_count]
-json.statusCounts @stats[:status_counts]
+json.countByStatus @stats[:count_by_status]
 json.completionRate @stats[:completion_rate]

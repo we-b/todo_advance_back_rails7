@@ -1,5 +1,5 @@
 class TasksController < ApplicationController
-  before_action :select_task, only: [:update, :destroy, :update_status]
+  before_action :select_task, only: [:update, :destroy, :update_status, :duplicate]
   skip_before_action :verify_authenticity_token
 
   def index
@@ -7,8 +7,7 @@ class TasksController < ApplicationController
   end
 
   def create
-    result = Tasks::CreateService.new(params).call
-    @result = result.task
+    Tasks::CreateService.new(params).call
     tasks_all
   end
 
@@ -27,6 +26,11 @@ class TasksController < ApplicationController
     tasks_all
   end
 
+  def duplicate
+    Tasks::DuplicateService.new(@task).call
+    tasks_all
+  end
+
   private
 
   def task_params
@@ -38,7 +42,7 @@ class TasksController < ApplicationController
   end
 
   def tasks_all
-    @tasks = Task.all
+    @tasks = Task.includes(:genre).all
     render :all_tasks
   end
 end

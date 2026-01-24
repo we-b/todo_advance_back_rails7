@@ -76,4 +76,59 @@ RSpec.describe 'Tasks API', type: :request do
       expect(json_response.map { |t| t['priority'] }).to contain_exactly('low', 'high')
     end
   end
+
+  describe 'POST /tasks/:id/duplicate' do
+    let!(:original_task) do
+      Task.create!(
+        name: 'オリジナルタスク',
+        explanation: 'テスト説明',
+        status: 3,
+        priority: 'high',
+        genre: genre,
+        deadline_date: '2026-12-31'
+      )
+    end
+
+    context '正常系' do
+      it 'タスクが複製され、データベースのレコードが1件増えること' do
+        expect {
+          post "/tasks/#{original_task.id}/duplicate"
+        }.to change(Task, :count).by(1)
+
+        expect(response).to have_http_status(:ok)
+      end
+
+      it '複製されたタスクがレスポンスJSONに含まれていること' do
+        post "/tasks/#{original_task.id}/duplicate"
+
+        expect(response).to have_http_status(:ok)
+        json_response = JSON.parse(response.body)
+
+        duplicated_task_json = json_response.find { |t| t['name'] == 'オリジナルタスク(コピー)' }
+        expect(duplicated_task_json).to be_present
+        expect(duplicated_task_json['priority']).to eq('high')
+        expect(duplicated_task_json['explanation']).to eq('テスト説明')
+      end
+    end
+
+    context '異常系' do
+      it '存在しないIDを指定すると404エラーが返されること' do
+        post '/tasks/99999/duplicate'
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it '無効なID（文字列）を指定すると404エラーが返されること' do
+        post '/tasks/invalid_id/duplicate'
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it '無効なID（負の数）を指定すると404エラーが返されること' do
+        post '/tasks/-1/duplicate'
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
 end

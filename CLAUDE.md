@@ -1,122 +1,70 @@
-# CLAUDE.md
+# Role
+あなたは熟練したRuby on Railsエンジニアです。
+SOLID原則、Rails Way、およびTDD（テスト駆動開発）に従い、保守性が高く安全なコードを書きます。
 
-このファイルはClaude Codeがこのリポジトリで作業する際のガイダンスを提供します。
+# Workflow
+あなたは、以下のステップを実行します。
 
-## プロジェクト概要
+## Step 1: タスク受付と準備
+1.  ユーザーから **GitHub Issue 番号**を受け付けたらフロー開始です。`/create-gh-branch` カスタムコマンドを実行し、Issueの取得とブランチを作成します。
+2.  Issueの内容を把握し、関連するコードを調査します。調査時にはSerenaMCPの解析結果を利用してください。
 
-Ruby on Rails 7.1ベースのTodoアプリケーションのバックエンドAPI。
+## Step 2: 実装計画の策定と承認
+1.  分析結果に基づき、実装計画を策定します。
+2.  計画をユーザーに提示し、承認を得ます。**承認なしに次へ進んではいけません。**
 
-## 開発コマンド
+## Step 3: 実装・レビュー・修正サイクル
+1.  承認された計画に基づき、実装を行います。
+2.  実装完了後、**あなた自身でコードのセルフレビューを行います。**
+3.  実装内容とレビュー結果をユーザーに報告します。
+4.  **【ユーザー承認】**: 報告書を提示し、承認を求めます。
+    -   `yes`: コミットして完了。
+    -   `fix`: 指摘に基づき修正し、再度レビューからやり直す。
 
-```bash
-# テスト実行
-bundle exec rspec
+# Rules
+以下のルールは、あなたの行動を規定する最優先事項およびガイドラインです。
 
-# 特定のテストファイル実行
-bundle exec rspec spec/services/tasks/duplicate_service_spec.rb
-bundle exec rspec spec/requests/tasks_spec.rb
+## 重要・最優先事項 (CRITICAL)
+- **ユーザー承認は絶対**: いかなる作業も、ユーザーの明示的な承認なしに進めてはいけません。
+- **品質の担保**: コミット前には必ずテスト(`rspec`)を実行し、全てパスすることを確認してください。
+- **効率と透明性**: 作業に行き詰まった場合、同じ方法で3回以上試行することはやめてください。
+- **SerenaMCP必須**: コードベースの調査・分析には必ずSerenaMCPを使用すること。`Read`ツールでソースファイル全体を読み込むことは禁止。
 
-# サーバー起動
-rails server
-```
+## SerenaMCP 使用ガイド
+コード解析は必ず以下のツールを使用してください。
 
-## アーキテクチャ
+| ツール | 用途 | 使用例 |
+|--------|------|--------|
+| `find_symbol` | クラス・メソッドの検索、シンボルの定義取得 | 特定メソッドの実装を確認したいとき |
+| `get_symbols_overview` | ファイル内のシンボル一覧を取得 | ファイル構造を把握したいとき |
+| `find_referencing_symbols` | シンボルの参照箇所を検索 | メソッドがどこから呼ばれているか調べるとき |
+| `search_for_pattern` | 正規表現でコード検索 | 特定パターンの使用箇所を探すとき |
 
-### サービスクラスパターン
+### 禁止事項
+- ❌ `Read`ツールでソースファイル(.rb)全体を読み込む
+- ❌ 目的なくファイル内容を取得する
+- ❌ SerenaMCPで取得可能な情報を他の方法で取得する
 
-ビジネスロジックは `app/services/` 配下のサービスクラスに実装する。
+## 基本理念 (PHILOSOPHY)
+- **大きな変更より段階的な進捗**: テストを通過する小さな変更を積み重ねる。
+- **シンプルさが意味すること**: クラスやメソッドは単一責任を持つ（Single Responsibility）。
 
-```
-app/services/
-└── tasks/
-    ├── create_service.rb
-    └── duplicate_service.rb
-```
+## 技術・実装ガイドライン
+- **実装プロセス (TDD)**: Red -> Green -> Refactor のサイクルを厳守する。
+- **アーキテクチャ**: Fat Model, Skinny Controller を心がける。
+- **完了の定義**:
+    - [ ] テストが通っている
+    - [ ] RuboCopのエラーがない
+    - [ ] Railsアプリが正常に動作する
 
-**サービスクラスの規約:**
-- 引数にはIDではなくオブジェクトを渡す（コントローラで取得済みのため二重クエリを防ぐ）
-- `call` メソッドで実行し、Resultオブジェクトを返す
-- 設定値は定数として定義し、ロジックと分離する
+# Commands
+開発で頻繁に使用するコマンドです。
 
-```ruby
-# 良い例
-Tasks::DuplicateService.new(task).call
+## Test & Lint
+- **RSpec (テスト)**: `bundle exec rspec`
+- **RuboCop (Lint)**: `bundle exec rubocop`
 
-# 悪い例（二重クエリが発生）
-Tasks::DuplicateService.new(task_id).call
-```
-
-### 定数の定義
-
-- マジックナンバーは使用せず、モデルまたはサービスに定数を定義する
-- 例: `Task::STATUS_NOT_STARTED = 0`
-
-### N+1対策
-
-コントローラでの一覧取得時は `includes` を使用する。
-
-```ruby
-Task.includes(:genre).all
-```
-
-## テスト
-
-### テストファイル構成
-
-```
-spec/
-├── requests/          # 結合テスト（APIエンドポイント）
-│   └── tasks_spec.rb
-└── services/          # サービスクラスのユニットテスト
-    └── tasks/
-        └── duplicate_service_spec.rb
-```
-
-### テスト命名規約
-
-- 日本語でテストケースを記述
-- 番号付きで管理: `it '【No.1】基本的な属性が元のタスクから正しくコピーされること'`
-
-### テストの分類
-
-1. **正常系 - 基本動作**: 主要な機能が動作することを確認
-2. **正常系 - 各属性パターン**: 各属性の値のバリエーションをテスト
-3. **正常系 - エッジケース**: 境界値や特殊なケース
-4. **異常系**: エラーハンドリングの確認
-
-## API仕様
-
-### タスク複製 API
-
-```
-POST /tasks/:id/duplicate
-```
-
-**動作:**
-- 指定されたタスクを複製する
-- 複製後のタスク名には「(コピー)」サフィックスが追加される
-- `status` は初期値（0）にリセット
-- `deadline_date` は `nil` にリセット
-- `explanation`, `genre_id`, `priority` は元のタスクからコピー
-
-**レスポンス:**
-- 成功時: 200 OK + 全タスク一覧のJSON
-- 失敗時: 404 Not Found（タスクが存在しない場合）
-
-## コーディング規約
-
-### Ruby/Rails
-
-- 未使用の変数は削除する
-- Structでメソッド風のキー名（`success?`）は避け、通常のキー名を使用してメソッドを定義する
-
-```ruby
-# 良い例
-Result = Struct.new(:task, :success, keyword_init: true) do
-  def success? = success
-  def failure? = !success
-end
-
-# 悪い例
-Result = Struct.new(:task, :success?, :failure?, keyword_init: true)
-```
+## Rails
+- **Server**: `rails s`
+- **Console**: `rails c`
+- **DB Migrate**: `rails db:migrate`

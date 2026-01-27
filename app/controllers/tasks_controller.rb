@@ -7,8 +7,13 @@ class TasksController < ApplicationController
   end
 
   def create
-    Tasks::CreateService.new(params).call
-    tasks_all
+    result = Tasks::CreateService.new(params).call
+
+    if result.success?
+      tasks_all
+    else
+      render json: { errors: result.errors }, status: 422
+    end
   end
 
   def update
@@ -29,6 +34,15 @@ class TasksController < ApplicationController
   def duplicate
     Tasks::DuplicateService.new(@task).call
     tasks_all
+  end
+
+  def report
+    result = Tasks::ReportService.call
+    @total_count = result[:total_count]
+    @count_by_status = result[:count_by_status]
+    @completion_rate = result[:completion_rate]
+
+    render :report
   end
 
   private

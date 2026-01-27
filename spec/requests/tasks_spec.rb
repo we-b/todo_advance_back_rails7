@@ -4,6 +4,31 @@ RSpec.describe 'Tasks API', type: :request do
   let!(:genre) { Genre.create!(name: 'テストジャンル') }
 
   describe 'POST /tasks' do
+    context 'バリデーションエラーの場合' do
+      it 'nameがnilの場合、422エラーが返されること' do
+        post '/tasks', params: { genreId: genre.id }
+
+        expect(response).to have_http_status(422)
+        json_response = JSON.parse(response.body)
+        expect(json_response['errors']).to be_present
+        expect(json_response['errors']).to include("Name can't be blank")
+      end
+
+      it 'nameが空文字の場合、422エラーが返されること' do
+        post '/tasks', params: { name: '', genreId: genre.id }
+
+        expect(response).to have_http_status(422)
+        json_response = JSON.parse(response.body)
+        expect(json_response['errors']).to include("Name can't be blank")
+      end
+
+      it 'バリデーションエラー時にタスクは作成されないこと' do
+        expect {
+          post '/tasks', params: { name: nil, genreId: genre.id }
+        }.not_to change(Task, :count)
+      end
+    end
+
     context 'priorityパラメータを指定した場合' do
       it 'priority を「高(high)」に指定してタスクを作成できること' do
         expect {
@@ -128,6 +153,62 @@ RSpec.describe 'Tasks API', type: :request do
         post '/tasks/-1/duplicate'
 
         expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe 'GET /tasks/report' do
+    context 'タスクが存在する場合' do
+      before do
+        Task.create!(name: 'タスク1', genre: genre, status: Task::STATUS_NOT_STARTED)
+        Task.create!(name: 'タスク2', genre: genre, status: Task::STATUS_NOT_STARTED)
+        Task.create!(name: 'タスク3', genre: genre, status: Task::STATUS_IN_PROGRESS)
+        Task.create!(name: 'タスク4', genre: genre, status: Task::STATUS_COMPLETED)
+        Task.create!(name: 'タスク5', genre: genre, status: Task::STATUS_COMPLETED)
+        Task.create!(name: 'タスク6', genre: genre, status: Task::STATUS_COMPLETED)
+      end
+
+      it '統計情報が正しく返されること' do
+        get '/tasks/report'
+
+        expect(response).to have_http_status(:ok)
+        json_response = JSON.parse(response.body)
+
+        expect(json_response['totalCount']).to eq(6)
+        expect(json_response['countByStatus']['notStarted']).to eq(2)
+        expect(json_response['countByStatus']['inProgress']).to eq(1)
+        expect(json_response['countByStatus']['completed']).to eq(3)
+        expect(json_response['completionRate']).to eq(50.0)
+      end
+    end
+
+    context 'タスクが0件の場合' do
+      it 'completionRateが0.0になること' do
+        get '/tasks/report'
+
+        expect(response).to have_http_status(:ok)
+        json_response = JSON.parse(response.body)
+
+        expect(json_response['totalCount']).to eq(0)
+        expect(json_response['countByStatus']['notStarted']).to eq(0)
+        expect(json_response['countByStatus']['inProgress']).to eq(0)
+        expect(json_response['countByStatus']['completed']).to eq(0)
+        expect(json_response['completionRate']).to eq(0.0)
+      end
+    end
+
+    context '完了率の計算' do
+      it '完了率が小数点以下1桁で返されること' do
+        Task.create!(name: 'タスク1', genre: genre, status: Task::STATUS_NOT_STARTED)
+        Task.create!(name: 'タスク2', genre: genre, status: Task::STATUS_NOT_STARTED)
+        Task.create!(name: 'タスク3', genre: genre, status: Task::STATUS_COMPLETED)
+
+        get '/tasks/report'
+
+        expect(response).to have_http_status(:ok)
+        json_response = JSON.parse(response.body)
+
+        expect(json_response['completionRate']).to eq(33.3)
       end
     end
   end

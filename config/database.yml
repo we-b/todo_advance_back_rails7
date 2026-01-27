@@ -15,7 +15,8 @@ default: &default
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   username: root
   password:
-  socket: /tmp/mysql.sock
+  # socket: /tmp/mysql.sock  # ←先頭に # をつけて無効化
+  host: 127.0.0.1            # ←新しく追加（TCP接続）
 
 development:
   <<: *default
